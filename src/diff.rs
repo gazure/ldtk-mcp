@@ -141,9 +141,7 @@ fn diff_layers(level: &str, o: &Value, n: &Value, out: &mut Vec<String>) {
             .to_string()
     };
     let old_layers = o.get("layerInstances").and_then(Value::as_array);
-    let o_by: HashMap<String, &Value> = old_layers
-        .map(|a| a.iter().map(|li| (layer_id(li), li)).collect())
-        .unwrap_or_default();
+    let o_by: HashMap<String, &Value> = old_layers.map_or_default(|a| a.iter().map(|li| (layer_id(li), li)).collect());
     let Some(new_layers) = n.get("layerInstances").and_then(Value::as_array) else {
         return;
     };
@@ -176,8 +174,7 @@ fn def_list<'a>(root: &'a Value, key: &str) -> Vec<&'a Value> {
     root.get("defs")
         .and_then(|d| d.get(key))
         .and_then(Value::as_array)
-        .map(|a| a.iter().collect())
-        .unwrap_or_default()
+        .map_or_default(|a| a.iter().collect())
 }
 
 fn ident(v: &Value) -> &str {
@@ -215,8 +212,7 @@ fn diff_entity_fields(old: &Value, new: &Value, out: &mut Vec<String>) {
     let field_idents = |d: &Value| -> Vec<String> {
         d.get("fieldDefs")
             .and_then(Value::as_array)
-            .map(|a| a.iter().map(|f| ident(f).to_string()).collect())
-            .unwrap_or_default()
+            .map_or_default(|a| a.iter().map(|f| ident(f).to_string()).collect())
     };
     let old_ents = def_list(old, "entities");
     let o_by: HashMap<&str, &Value> = old_ents.iter().map(|d| (ident(d), *d)).collect();

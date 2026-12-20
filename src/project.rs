@@ -363,8 +363,7 @@ impl Project {
                 tags: e
                     .get("tags")
                     .and_then(Value::as_array)
-                    .map(|a| a.iter().filter_map(|t| t.as_str().map(String::from)).collect())
-                    .unwrap_or_default(),
+                    .map_or_default(|a| a.iter().filter_map(|t| t.as_str().map(String::from)).collect()),
             });
         }
         out
@@ -477,12 +476,11 @@ impl Project {
         self.level_ref(r)
             .and_then(|lvl| lvl.get("layerInstances"))
             .and_then(Value::as_array)
-            .map(|a| {
+            .map_or_default(|a| {
                 a.iter()
                     .filter(|li| li.get("__type").and_then(Value::as_str) == Some("Entities"))
                     .collect()
             })
-            .unwrap_or_default()
     }
 
     /// Immutable access to an entity instance located anywhere in a level.
@@ -513,7 +511,7 @@ impl Project {
             })
             .and_then(|l| l.get("intGridValues"))
             .and_then(Value::as_array)
-            .map(|vals| {
+            .map_or_default(|vals| {
                 vals.iter()
                     .map(|v| {
                         json!({
@@ -524,7 +522,6 @@ impl Project {
                     })
                     .collect()
             })
-            .unwrap_or_default()
     }
 
     /// Build an empty layer instance for a given layer def and level dimensions.
@@ -1601,8 +1598,7 @@ impl Project {
             let mut grid: Vec<i64> = li
                 .get("intGridCsv")
                 .and_then(Value::as_array)
-                .map(|a| a.iter().map(|v| v.as_i64().unwrap_or(0)).collect())
-                .unwrap_or_default();
+                .map_or_default(|a| a.iter().map(|v| v.as_i64().unwrap_or(0)).collect());
             let total = (cw * ch).max(0) as usize;
             if grid.len() != total {
                 bail!("intGridCsv length {} != {cw}x{ch} = {total}", grid.len());
@@ -1685,8 +1681,7 @@ fn resize_layer_instance(li: &mut Value, px_wid: i64, px_hei: i64) {
         let old: Vec<i64> = li
             .get("intGridCsv")
             .and_then(Value::as_array)
-            .map(|a| a.iter().map(|v| v.as_i64().unwrap_or(0)).collect())
-            .unwrap_or_default();
+            .map_or_default(|a| a.iter().map(|v| v.as_i64().unwrap_or(0)).collect());
         let mut grid_csv = vec![0i64; (new_cols * new_rows).max(0) as usize];
         let copy_w = old_cols.min(new_cols);
         let copy_h = old_rows.min(new_rows);
