@@ -764,78 +764,62 @@ impl LdtkServer {
     fn describe_defs(&self) -> Result<String, ErrorData> {
         self.with_project(|p| {
             let defs = p.root.get("defs").cloned().unwrap_or(json!({}));
-            let layers: Vec<Value> = defs
-                .get("layers")
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .map(|l| {
-                            json!({
-                                "identifier": l.get("identifier"),
-                                "type": l.get("__type").or_else(|| l.get("type")),
-                                "uid": l.get("uid"),
-                                "gridSize": l.get("gridSize"),
-                                "intGridValues": l.get("intGridValues"),
-                            })
+            let layers: Vec<Value> = defs.get("layers").and_then(Value::as_array).map_or_default(|a| {
+                a.iter()
+                    .map(|l| {
+                        json!({
+                            "identifier": l.get("identifier"),
+                            "type": l.get("__type").or_else(|| l.get("type")),
+                            "uid": l.get("uid"),
+                            "gridSize": l.get("gridSize"),
+                            "intGridValues": l.get("intGridValues"),
                         })
-                        .collect()
-                })
-                .unwrap_or_default();
-            let entities: Vec<Value> = defs
-                .get("entities")
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .map(|e| {
-                            json!({
-                                "identifier": e.get("identifier"),
-                                "uid": e.get("uid"),
-                                "width": e.get("width"),
-                                "height": e.get("height"),
-                                "tags": e.get("tags"),
-                                "fields": e.get("fieldDefs").and_then(Value::as_array).map(|fa| {
-                                    fa.iter().map(|f| json!({
-                                        "identifier": f.get("identifier"),
-                                        "type": f.get("__type").or_else(|| f.get("type")),
-                                    })).collect::<Vec<_>>()
-                                }),
-                            })
+                    })
+                    .collect()
+            });
+            let entities: Vec<Value> = defs.get("entities").and_then(Value::as_array).map_or_default(|a| {
+                a.iter()
+                    .map(|e| {
+                        json!({
+                            "identifier": e.get("identifier"),
+                            "uid": e.get("uid"),
+                            "width": e.get("width"),
+                            "height": e.get("height"),
+                            "tags": e.get("tags"),
+                            "fields": e.get("fieldDefs").and_then(Value::as_array).map(|fa| {
+                                fa.iter().map(|f| json!({
+                                    "identifier": f.get("identifier"),
+                                    "type": f.get("__type").or_else(|| f.get("type")),
+                                })).collect::<Vec<_>>()
+                            }),
                         })
-                        .collect()
-                })
-                .unwrap_or_default();
-            let tilesets: Vec<Value> = defs
-                .get("tilesets")
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .map(|t| {
-                            json!({
-                                "identifier": t.get("identifier"),
-                                "uid": t.get("uid"),
-                                "relPath": t.get("relPath"),
-                                "tileGridSize": t.get("tileGridSize"),
-                            })
+                    })
+                    .collect()
+            });
+            let tilesets: Vec<Value> = defs.get("tilesets").and_then(Value::as_array).map_or_default(|a| {
+                a.iter()
+                    .map(|t| {
+                        json!({
+                            "identifier": t.get("identifier"),
+                            "uid": t.get("uid"),
+                            "relPath": t.get("relPath"),
+                            "tileGridSize": t.get("tileGridSize"),
                         })
-                        .collect()
-                })
-                .unwrap_or_default();
-            let enums: Vec<Value> = defs
-                .get("enums")
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .map(|en| {
-                            json!({
-                                "identifier": en.get("identifier"),
-                                "values": en.get("values").and_then(Value::as_array).map(|va| {
-                                    va.iter().filter_map(|v| v.get("id").cloned()).collect::<Vec<_>>()
-                                }),
-                            })
+                    })
+                    .collect()
+            });
+            let enums: Vec<Value> = defs.get("enums").and_then(Value::as_array).map_or_default(|a| {
+                a.iter()
+                    .map(|en| {
+                        json!({
+                            "identifier": en.get("identifier"),
+                            "values": en.get("values").and_then(Value::as_array).map(|va| {
+                                va.iter().filter_map(|v| v.get("id").cloned()).collect::<Vec<_>>()
+                            }),
                         })
-                        .collect()
-                })
-                .unwrap_or_default();
+                    })
+                    .collect()
+            });
             Ok(pretty(&json!({
                 "layers": layers,
                 "entities": entities,
@@ -857,7 +841,7 @@ impl LdtkServer {
             let layers: Vec<Value> = level
                 .get("layerInstances")
                 .and_then(Value::as_array)
-                .map(|a| {
+                .map_or_default(|a| {
                     a.iter()
                         .map(|li| {
                             let (intgrid_nonzero, grid_tiles, auto_tiles, entities) = crate::diff::layer_counts(li);
@@ -874,8 +858,7 @@ impl LdtkServer {
                             })
                         })
                         .collect()
-                })
-                .unwrap_or_default();
+                });
             Ok(pretty(&json!({
                 "identifier": level.get("identifier"),
                 "uid": level.get("uid"),
@@ -937,8 +920,7 @@ impl LdtkServer {
                     let ents: Vec<Value> = li
                         .get("entityInstances")
                         .and_then(Value::as_array)
-                        .map(|a| a.iter().map(entity_summary).collect())
-                        .unwrap_or_default();
+                        .map_or_default(|a| a.iter().map(entity_summary).collect());
                     obj.insert("entities".into(), json!(ents));
                 }
                 _ => {}
